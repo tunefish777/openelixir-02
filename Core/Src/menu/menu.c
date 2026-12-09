@@ -2031,12 +2031,20 @@ void menu_repaintGeneric()
 
 		else // parameter type is not automation target
 		{
-			//Top row left -> category
-			strcpy(&editDisplayBuffer[0][0],
-				(const char PROGMEM *)(&catNames[pgm_read_byte(&valueNames[parName].category)]));
-			//Top row right -> long name
-			strcpy(&editDisplayBuffer[0][8],
-				(const char PROGMEM *)(&longNames[pgm_read_byte(&valueNames[parName].longName)]));
+			const char* longName = (const char PROGMEM *)(&longNames[pgm_read_byte(&valueNames[parName].longName)]);
+			if(strlen(longName) > 8)
+			{
+				//a long name of more than 8 characters takes the whole row instead of the category
+				strcpy(&editDisplayBuffer[0][0], longName);
+			}
+			else
+			{
+				//Top row left -> category
+				strcpy(&editDisplayBuffer[0][0],
+					(const char PROGMEM *)(&catNames[pgm_read_byte(&valueNames[parName].category)]));
+				//Top row right -> long name
+				strcpy(&editDisplayBuffer[0][8], longName);
+			}
 
 			//Bottom row -> parameter value (set below)
 			if(parNr == PAR_DJ_FILTER)

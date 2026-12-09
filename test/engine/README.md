@@ -13,7 +13,7 @@ test/engine/compare.sh v0.1       # working tree vs. a tag/commit
 
 `render --no-limiter <file>` renders with the stock mix (config "lim" off); compared with a tree
 from before the 32-bit mix bus (bf9efc7 plus the ping-pong delay fix) it is bit-identical.
-`render --octave-tables <file>` renders with wavetable rows by octave (config "wtr" on). Both options
+`render --octave-tables <file>` renders with wavetable rows by octave (config "wtf" on). Both options
 can be combined.
 
 `render --engines` (built by `build.sh`, e.g. `build/engine-test/out-work/render --engines`)

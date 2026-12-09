@@ -599,7 +599,7 @@ const char shortNames[][4]  =
 	{"pos"},
 	{"hrd"},
 	{"prt"},
-	{"wtr"},
+	{"wtf"},
 
 };
 //-----------------------------------------------------------------
@@ -747,7 +747,7 @@ const char longNames[][16] =
 	{"Position"},
 	{"Hardness"},
 	{"Partials"},
-	{"WaveRows"},
+	{"Wavetable Fix"},
 };
 
 

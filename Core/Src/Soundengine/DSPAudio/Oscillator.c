@@ -25,7 +25,7 @@ static __inline uint32_t freq2PhaseIncr(const float f) //4096
 }
 //TODO die phaseInc berechnung kann man doch sicher per LUT machen!
 //-----------------------------------------------------------
-//OpenElixir-02: 0 = stock wavetable rows, 1 = rows by octave also below 440 Hz (config "wtr")
+//OpenElixir-02: 0 = stock wavetable rows, 1 = rows by octave also below 440 Hz (config "wtf", Wavetable Fix)
 uint8_t osc_wavetableOctaves = 0;
 //-----------------------------------------------------------
 //the wavetable row of a frequency: one row per octave of f/440, row 5 = 440-880 Hz (the caller

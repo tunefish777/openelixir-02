@@ -557,7 +557,7 @@ static int engineTest(void)
 
 //1 = limiter, 0 = stock mix (OpenElixir-02 config "lim"); weak: older trees don't have it
 extern uint8_t mixer_limiterOn __attribute__((weak));
-//1 = wavetable rows by octave, 0 = stock rows (OpenElixir-02 config "wtr"); weak like above
+//1 = wavetable rows by octave, 0 = stock rows (OpenElixir-02 config "wtf"); weak like above
 extern uint8_t osc_wavetableOctaves __attribute__((weak));
 
 //---------------------------------------------------------------- main
