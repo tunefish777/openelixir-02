@@ -427,6 +427,7 @@ enum ParamEnums
 		PAR_PATTERN_MODE,
 
 	PAR_MIXER_LIMITER,					// OpenElixir-02: 1 = 32-bit mix with output limiter, 0 = stock mix (clipping)
+	PAR_WAVETABLE_OCTAVES,				// OpenElixir-02: 1 = wavetable row by octave also below 440 Hz, 0 = stock rows
 
 	NUM_PARAMS	
 };

@@ -72,6 +72,10 @@ In the main branch, not in a release yet; may still change.
   long amp attack swells the strike. Select it like any engine (SHIFT + KIT, or NRPN 98 values 24-29).
 - **Full value names:** clicking the encoder on a parameter shows the full name of its value (Sine,
   Lowpass, Acoustic kick, Ping-pong, ...) instead of the 3-character short name.
+- **Wavetable rows by octave (test setting):** config menu "wtr" (2nd page), off by default. The
+  saw, square, triangle and PWM waveforms pick a band-limited table per octave, but the stock firmware
+  plays every note below 440 Hz from the same table. On, notes below 440 Hz get the table of their
+  own octave: brighter, fuller low notes. Off sounds exactly like before.
 - **Euclid fix:** the Euclidean pattern generator filled the first steps instead of spreading them
   evenly (stock bug, depended on how the compiler handled an undefined case).
 

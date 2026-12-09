@@ -557,15 +557,20 @@ static int engineTest(void)
 
 //1 = limiter, 0 = stock mix (OpenElixir-02 config "lim"); weak: older trees don't have it
 extern uint8_t mixer_limiterOn __attribute__((weak));
+//1 = wavetable rows by octave, 0 = stock rows (OpenElixir-02 config "wtr"); weak like above
+extern uint8_t osc_wavetableOctaves __attribute__((weak));
 
 //---------------------------------------------------------------- main
 int main(int argc, char** argv)
 {
 	//--no-limiter: render with the stock mix (compare with trees before the 32-bit mix)
-	if(argc == 3 && strcmp(argv[1], "--no-limiter") == 0)
+	//--octave-tables: wavetable rows by octave also below 440 Hz
+	while(argc >= 3 && (strcmp(argv[1], "--no-limiter") == 0 || strcmp(argv[1], "--octave-tables") == 0))
 	{
-		if(&mixer_limiterOn)
+		if(strcmp(argv[1], "--no-limiter") == 0 && &mixer_limiterOn)
 			mixer_limiterOn = 0;
+		if(strcmp(argv[1], "--octave-tables") == 0 && &osc_wavetableOctaves)
+			osc_wavetableOctaves = 1;
 		argv++;
 		argc--;
 	}
@@ -581,7 +586,7 @@ int main(int argc, char** argv)
 #endif
 	if(argc != 2)
 	{
-		fprintf(stderr, "usage: %s [--no-limiter] <output file> | --engines\n", argv[0]);
+		fprintf(stderr, "usage: %s [--no-limiter] [--octave-tables] <output file> | --engines\n", argv[0]);
 		return 2;
 	}
 	mapPeripherals();

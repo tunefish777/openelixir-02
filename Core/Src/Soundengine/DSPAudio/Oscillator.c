@@ -25,19 +25,25 @@ static __inline uint32_t freq2PhaseIncr(const float f) //4096
 }
 //TODO die phaseInc berechnung kann man doch sicher per LUT machen!
 //-----------------------------------------------------------
-static __inline uint8_t fast_log2 (const uint32_t val)
-{
-	return 31-__CLZ(val);
-}
+//OpenElixir-02: 0 = stock wavetable rows, 1 = rows by octave also below 440 Hz (config "wtr")
+uint8_t osc_wavetableOctaves = 0;
 //-----------------------------------------------------------
-static __inline int freqToMidiNote(const float f)
-{
-	return (12*fast_log2((uint32_t)(f/440.f)))+70;
-}
-//-----------------------------------------------------------
+//the wavetable row of a frequency: one row per octave of f/440, row 5 = 440-880 Hz (the caller
+//limits it to 10). Stock computed log2 of the integer part of f/440 with __CLZ, which is undefined
+//for 0 (below 440 Hz); the firmware has always played row 4 there, written out here so it doesn't
+//depend on the compiler. By octave, the rows continue downwards: 220-440 Hz row 4, 110-220 Hz row 3, ...
 static __inline uint8_t freqToTableIndex(const float f)
 {
-	return freqToMidiNote(f)/12;
+	const float ratio = f/440.f;
+	if(osc_wavetableOctaves)
+	{
+		//floor(log2(ratio)) is the exponent of the float
+		union { float f; uint32_t u; } bits = { ratio };
+		const int32_t row = (int32_t)((bits.u >> 23) & 0xff) - 127 + 5;
+		return row < 0 ? 0 : (uint8_t)row;
+	}
+	const uint32_t r = (uint32_t)ratio;
+	return r ? (uint8_t)(36 - __CLZ(r)) : 4;
 }
 //-----------------------------------------------------------
 

@@ -1096,9 +1096,14 @@ static uint8_t preset_readGlobalData()
 	uint8_t data[NUM_PARAMS - PAR_BEGINNING_OF_GLOBALS];
 	if(f_read((FIL*)&SDFile,data,numGlobals,&bytesRead) != FR_OK || bytesRead < numStockGlobals) return 0;
 	memcpy(&activeParameters[PAR_BEGINNING_OF_GLOBALS],data,bytesRead);
-	if(bytesRead < numGlobals)
+	//older OpenElixir-02 versions end after the settings they knew
+	if(bytesRead <= PAR_MIXER_LIMITER - PAR_BEGINNING_OF_GLOBALS)
 	{
 		activeParameters[PAR_MIXER_LIMITER] = 1;
+	}
+	if(bytesRead <= PAR_WAVETABLE_OCTAVES - PAR_BEGINNING_OF_GLOBALS)
+	{
+		activeParameters[PAR_WAVETABLE_OCTAVES] = 0;
 	}
 	return 1;
 
@@ -1186,6 +1191,8 @@ void preset_loadDefaultGlobals()
 	activeParameters[PAR_PATTERN_MODE] = 1; //auto
 
 	activeParameters[PAR_MIXER_LIMITER] = 1; //on
+
+	activeParameters[PAR_WAVETABLE_OCTAVES] = 0; //stock
 
 }
 //----------------------------------------------------

@@ -100,6 +100,8 @@ void calcNextOscSampleBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,cons
 //int16_t calcNextOscSample(OscInfo* osc);
  //-----------------------------------------------------------
 void osc_setFreq(OscInfo* osc);
+/** 0 = stock wavetable rows (one row for everything below 440 Hz), 1 = one row per octave */
+extern uint8_t osc_wavetableOctaves;
 //-----------------------------------------------------------
 void calcNextOscSampleFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain, const float pwm);
  //-----------------------------------------------------------

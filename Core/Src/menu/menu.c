@@ -30,6 +30,7 @@
 #include "menu/voiceLoad.h"
 #include "menu/projectBrowse.h"
 #include "Soundengine/DSPAudio/mixer.h"
+#include "Soundengine/DSPAudio/Oscillator.h"
 #include "Soundengine/DSPAudio/DjFilter.h"
 #include "buttonHandler.h"
 #include <ctype.h>
@@ -279,6 +280,7 @@ const Name valueNames[NUM_NAMES] =
 		{SHORT_MODAL_POSITION, CAT_MODAL, LONG_MODAL_POSITION},/*TEXT_MODAL_POSITION*/
 		{SHORT_MODAL_HARDNESS, CAT_MODAL, LONG_MODAL_HARDNESS},/*TEXT_MODAL_HARDNESS*/
 		{SHORT_MODAL_PARTIALS, CAT_MODAL, LONG_MODAL_PARTIALS},/*TEXT_MODAL_PARTIALS*/
+		{SHORT_WAVETABLE_OCTAVES, CAT_GLOBAL, LONG_WAVETABLE_OCTAVES},/*TEXT_WAVETABLE_OCTAVES*/
 
 
 };
@@ -596,6 +598,7 @@ const enum Datatypes PROGMEM parameter_dtypes[NUM_PARAMS] = {
 	    /*PAR_MIDI_NOTE7*/		DTYPE_NOTE_NAME,
 		/*PAR_PATTERN_MODE*/ DTYPE_MENU | (MENU_PAT_MODE<<8),
 		/*PAR_MIXER_LIMITER*/	DTYPE_ON_OFF,
+		/*PAR_WAVETABLE_OCTAVES*/	DTYPE_ON_OFF,
 };
 //---------------------------------------------------------------
 //Voice pages of slots that run a non-stock engine: built from the engine's stock
@@ -4193,6 +4196,10 @@ void menu_parseGlobalParam(uint16_t paramNr, uint8_t value)
 
 	case PAR_MIXER_LIMITER:
 		mixer_limiterOn = value != 0;
+		break;
+
+	case PAR_WAVETABLE_OCTAVES:
+		osc_wavetableOctaves = value != 0;
 		break;
 
 	case PAR_BPM:

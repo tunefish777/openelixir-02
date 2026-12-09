@@ -599,6 +599,7 @@ const char shortNames[][4]  =
 	{"pos"},
 	{"hrd"},
 	{"prt"},
+	{"wtr"},
 
 };
 //-----------------------------------------------------------------
@@ -746,6 +747,7 @@ const char longNames[][16] =
 	{"Position"},
 	{"Hardness"},
 	{"Partials"},
+	{"WaveRows"},
 };
 
 
