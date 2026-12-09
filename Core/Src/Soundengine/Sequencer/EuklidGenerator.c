@@ -52,9 +52,10 @@ void euklid_init()
  */
 static inline uint8_t getObjSize(uint16_t group)
 {
-	uint8_t ret = 32 - __CLZ((uint32_t)group);
-	if(ret==0) return 1;
-	return ret;
+	//test before counting: __CLZ(0) is undefined (__builtin_clz), so the compiler dropped a test of
+	//the result for 0, the group size became 0 and the pattern filled the first steps (division by 0)
+	if(group==0) return 1;
+	return 32 - __CLZ((uint32_t)group);
 }
 //-----------------------------------------------------
 void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint16_t group1, uint16_t group2)

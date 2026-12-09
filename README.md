@@ -72,6 +72,8 @@ In the main branch, not in a release yet; may still change.
   long amp attack swells the strike. Select it like any engine (SHIFT + KIT, or NRPN 98 values 24-29).
 - **Full value names:** clicking the encoder on a parameter shows the full name of its value (Sine,
   Lowpass, Acoustic kick, Ping-pong, ...) instead of the 3-character short name.
+- **Euclid fix:** the Euclidean pattern generator filled the first steps instead of spreading them
+  evenly (stock bug, depended on how the compiler handled an undefined case).
 
 ## Building and installing
 
