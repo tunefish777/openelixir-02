@@ -78,6 +78,10 @@ In the main branch, not in a release yet; may still change.
   own octave: brighter, fuller low notes. Off sounds exactly like before.
 - **Euclid fix:** the Euclidean pattern generator filled the first steps instead of spreading them
   evenly (stock bug, depended on how the compiler handled an undefined case).
+- **Euclid up to 64 steps:** the pattern generator (SHIFT + PERF) starts at the track length of the
+  voice, up to 64 steps, and `len` can go up to that length (stock: 16). As before, `len` sets the track
+  length; the limit stays at the length the track had when the generator was opened. `stp` goes up to
+  `len`, `rot` up to `len` - 1. 16-step tracks give the same patterns as before.
 
 ## Building and installing
 

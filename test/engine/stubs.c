@@ -25,6 +25,7 @@ uint8_t euklid_getRotation(uint8_t trackNr) { return 0; }
 uint8_t euklid_getSteps(uint8_t trackNr) { return 0; }
 void euklid_init(void) { }
 void euklid_setLength(uint8_t trackNr, uint8_t value) { }
+void euklid_open(uint8_t trackNr) { }
 void euklid_setRotation(uint8_t trackNr, uint8_t value, uint8_t patternNr) { }
 void euklid_setSteps(uint8_t trackNr, uint8_t value, uint8_t patternNr) { }
 void led_updateSeqLeds(void) { }

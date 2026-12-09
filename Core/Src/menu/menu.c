@@ -31,6 +31,7 @@
 #include "menu/projectBrowse.h"
 #include "Soundengine/DSPAudio/mixer.h"
 #include "Soundengine/DSPAudio/Oscillator.h"
+#include "Soundengine/Sequencer/EuklidGenerator.h"
 #include "Soundengine/DSPAudio/DjFilter.h"
 #include "buttonHandler.h"
 #include <ctype.h>
@@ -547,9 +548,9 @@ const enum Datatypes PROGMEM parameter_dtypes[NUM_PARAMS] = {
 	    /*PAR_STEP_VOLUME*/ 	DTYPE_0B127,
 	    /*PAR_STEP_PROB*/ 		DTYPE_0B100,
 	    /*PAR_STEP_NOTE*/ 		DTYPE_NOTE_NAME,
-	    /*PAR_EUKLID_LENGTH*/ 	DTYPE_1B16,
-	    /*PAR_EUKLID_STEPS*/ 	DTYPE_1B16,
-	    /*PAR_EUKLID_ROTATION*/	DTYPE_0B15,
+	    /*PAR_EUKLID_LENGTH*/ 	DTYPE_1B64,		//up to the track length, see menu_limitEuklidParam
+	    /*PAR_EUKLID_STEPS*/ 	DTYPE_1B64,		//up to len
+	    /*PAR_EUKLID_ROTATION*/	DTYPE_0B127,	//up to len-1
 	    /*PAR_AUTOM_TRACK*/ 	DTYPE_0b1,
 	    /*PAR_P1_DEST*/ 		DTYPE_AUTOM_TARGET,
 	    /*PAR_P2_DEST*/ 		DTYPE_AUTOM_TARGET,
@@ -3502,6 +3503,19 @@ static void menu_skipHiddenTargets(uint8_t* value, int8_t inc, const uint8_t sta
 	}
 }
 //-----------------------------------------------------------------
+//the pattern generator: len up to the track length when it was opened, stp up to len, rot up to len-1
+static void menu_limitEuklidParam(uint16_t paramNr, uint8_t* value)
+{
+	const uint8_t maxLength = euklid_getMaxLength(menu_getActiveVoice());
+	const uint8_t length = activeParameters[PAR_EUKLID_LENGTH];
+	if(paramNr == PAR_EUKLID_LENGTH && *value > maxLength)
+		*value = maxLength;
+	else if(paramNr == PAR_EUKLID_STEPS && *value > length)
+		*value = length;
+	else if(paramNr == PAR_EUKLID_ROTATION && *value >= length)
+		*value = length - 1;
+}
+//-----------------------------------------------------------------
 static void menu_encoderChangeParameter(int8_t inc)
 {
 	preset_touchTimer(PRESET_KIT_TIMER);
@@ -3691,6 +3705,7 @@ static void menu_encoderChangeParameter(int8_t inc)
 			*paramValue = 127;
 		break;
 	} //parameter_dtypes[paramNr] & 0x0F
+	menu_limitEuklidParam(paramNr, paramValue);
 
 
 	// TODO this will also send MIDI_CC or CC_2 for the above items that have already been sent. is this desired?
@@ -4282,9 +4297,12 @@ void menu_parseGlobalParam(uint16_t paramNr, uint8_t value)
 		//uint8_t length 	= cortex_midiMsg.data2 >> 3;
 		//length += 1;
 		euklid_setLength(menu_getActiveVoice(), length+1);
+		//a shorter length also limits steps and rotation
+		activeParameters[PAR_EUKLID_STEPS] = euklid_getSteps(menu_getActiveVoice());
+		activeParameters[PAR_EUKLID_ROTATION] = euklid_getRotation(menu_getActiveVoice());
 
 
-		uint8_t steps = (uint8_t)(activeParameters[PAR_EUKLID_STEPS]); // max 16
+		uint8_t steps = (uint8_t)(activeParameters[PAR_EUKLID_STEPS]); // max 64
 		//uint8_t pattern = menu_shownPattern; //max 7
 		//msg = (uint8_t)((pattern&0x7) | (steps<<3));
 		//frontPanel_sendData(SEQ_CC,SEQ_EUKLID_STEPS,msg);
@@ -4523,6 +4541,7 @@ static uint8_t limitPotValue(int8_t diff, uint16_t paramNr)
 		//return (uint8_t)(127*frac);
 		break;
 	}
+	menu_limitEuklidParam(paramNr, &newValue);
 	return newValue;
 }
 //-----------------------------------------------------------------

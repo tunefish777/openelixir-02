@@ -22,6 +22,10 @@ uint8_t euklid_getLength(uint8_t trackNr);
 uint8_t euklid_getSteps(uint8_t trackNr);
 uint8_t euklid_getRotation(uint8_t trackNr);
 void euklid_setLength(uint8_t trackNr, uint8_t value);
+/** the generator is opened for a track (page, voice or pattern change): its length becomes the track
+ *  length, which is also its upper limit until it is opened again */
+void euklid_open(uint8_t trackNr);
+uint8_t euklid_getMaxLength(uint8_t trackNr);
 void euklid_setSteps(uint8_t trackNr, uint8_t value, uint8_t patternNr);
 void euklid_setRotation(uint8_t trackNr, uint8_t value, uint8_t patternNr);
 void euklid_rotatePattern(uint8_t length, uint8_t amount);

@@ -789,8 +789,9 @@ void buttonHandler_patternSlot(uint8_t pattern)
 		//select pattern to show // shownPattern
 		menu_setShownPattern(pattern);
 
+		//the generator values of the selected voice (stock sent the page number here)
 		frontPanel_sendData(SEQ_CC, SEQ_REQUEST_EUKLID_PARAMS,
-				menu_activePage/*menu_getActiveVoice()*/);
+				menu_getActiveVoice());
 		//update autosave pattern on manual pattern change
 		preset_touchTimer(PRESET_PAT_TIMER);
 

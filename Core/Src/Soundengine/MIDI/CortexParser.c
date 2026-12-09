@@ -884,6 +884,9 @@ static void frontParser_handleSeqCC()
 		break;
 
 	case FRONT_SEQ_REQUEST_EUKLID_PARAMS:
+		if(cortex_midiMsg.data2 >= NUM_TRACKS) break;
+		//OpenElixir-02: start at the track length, which is also the upper limit
+		euklid_open(cortex_midiMsg.data2);
 
 //	case SEQ_EUKLID_LENGTH:
 		activeParameters[PAR_EUKLID_LENGTH] = euklid_getLength(cortex_midiMsg.data2);//frontParser_midiMsg.data2;

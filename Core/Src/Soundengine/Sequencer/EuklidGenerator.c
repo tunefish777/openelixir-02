@@ -21,6 +21,8 @@
 static uint8_t euklid_length[NUM_TRACKS];
 static uint8_t euklid_steps[NUM_TRACKS];
 static uint8_t euklid_rotation[NUM_TRACKS];
+//OpenElixir-02: the track length when the generator was opened for a track, the upper limit of its length
+static uint8_t euklid_maxLength[NUM_TRACKS];
 
 
 
@@ -28,7 +30,7 @@ static uint8_t euklid_rotation[NUM_TRACKS];
 #pragma message "if bars are not 4 this will break the union approach!"
 #endif
 
-static ActiveSteps euklid_patternBuffer;	/**< 16 bits for maximum 16 steps. 1 is a note 0 is a pause*/
+static ActiveSteps euklid_patternBuffer;	/**< 64 bits for maximum 64 steps (4 bars). 1 is a note 0 is a pause*/
 
 static uint16_t euklid_nextCnt1=0;
 static uint16_t euklid_originalLength=0;
@@ -41,6 +43,7 @@ void euklid_init()
 		euklid_length[i] = 16;
 		euklid_steps[i] = 4;
 		euklid_rotation[i] = 0;
+		euklid_maxLength[i] = 16;
 	}
 
 		euklid_patternBuffer.quadword = 0;
@@ -50,15 +53,16 @@ void euklid_init()
  *  the leading zeroes up to the first 1 are counted using the _CLZ(uint32) function starting at MSB
  *  since a group has always at least 1 element we don't return 0
  */
-static inline uint8_t getObjSize(uint16_t group)
+static inline uint8_t getObjSize(uint64_t group)
 {
 	//test before counting: __CLZ(0) is undefined (__builtin_clz), so the compiler dropped a test of
 	//the result for 0, the group size became 0 and the pattern filled the first steps (division by 0)
 	if(group==0) return 1;
-	return 32 - __CLZ((uint32_t)group);
+	return 64 - __builtin_clzll(group);
 }
 //-----------------------------------------------------
-void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint16_t group1, uint16_t group2)
+//groups are 64 bit (OpenElixir-02, stock 16 bit): a group holds up to the whole 64-step pattern
+void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint64_t group1, uint64_t group2)
 {
 	int i,j;
 	uint16_t remainder;
@@ -92,7 +96,7 @@ void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint
 		{
 			for(j=objSize1-1;j>=0;j--)
 			{
-				if(group1&(1<<j))
+				if(group1&((uint64_t)1<<j))
 				{
 					euklid_patternBuffer.quadword |= (((uint64_t)1)<<bufferPos);
 				}
@@ -104,7 +108,7 @@ void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint
 		{
 			for( j=objSize2-1;j>=0;j--)
 			{
-				if(group2&(1<<j))
+				if(group2&((uint64_t)1<<j))
 				{
 					euklid_patternBuffer.quadword |= (((uint64_t)1)<<bufferPos);
 				}
@@ -117,7 +121,7 @@ void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint
 
 	//shift the group 1 value to make space for the new group2 part
 	//and save the original group content
-	uint16_t originalGroup1 = group1;
+	uint64_t originalGroup1 = group1;
 	group1 = group1 << objSize2;
 
 
@@ -125,9 +129,9 @@ void euklid_calcRecursive(uint8_t length, uint8_t steps, uint8_t iteration, uint
 	for(i=0;i<objSize2;i++)
 	{
 		//if group2 contains a 1, set in in group1
-		if(group2 & (1<<i) )
+		if(group2 & ((uint64_t)1<<i) )
 		{
-			group1 |= (1<<i);
+			group1 |= ((uint64_t)1<<i);
 		}
 	}
 
@@ -181,8 +185,25 @@ uint8_t euklid_getSteps(uint8_t trackNr)
 void euklid_setLength(uint8_t trackNr, uint8_t value)
 {
 	if(value<=0)value=1;
-	//else if(value>16)value=16;
+	else if(value>euklid_maxLength[trackNr])value=euklid_maxLength[trackNr];
 	euklid_length[trackNr] = value;
+	if(euklid_steps[trackNr] > value) euklid_steps[trackNr] = value;
+	if(euklid_rotation[trackNr] >= value) euklid_rotation[trackNr] = value-1;
+}
+//-----------------------------------------------------
+uint8_t euklid_getMaxLength(uint8_t trackNr)
+{
+	return euklid_maxLength[trackNr];
+}
+//-----------------------------------------------------
+void euklid_open(uint8_t trackNr)
+{
+	//the generator starts at the track's length, which is also the most it can generate
+	uint8_t len = seq_getTrackLength(trackNr);
+	if(len == 0) len = 16;		//stock stored 16 as 0
+	if(len > NUM_BARS*16) len = NUM_BARS*16;
+	euklid_maxLength[trackNr] = len;
+	euklid_setLength(trackNr, len);
 }
 //-----------------------------------------------------
 void euklid_setSteps(uint8_t trackNr, uint8_t value, uint8_t patternNr)
@@ -202,7 +223,7 @@ uint8_t euklid_getRotation(uint8_t trackNr)
 //-----------------------------------------------------
 void euklid_setRotation(uint8_t trackNr, uint8_t value, uint8_t patternNr)
 {
-	if(value>euklid_length[trackNr]) value = euklid_rotation[trackNr];
+	if(value>=euklid_length[trackNr]) value = euklid_rotation[trackNr];
 
 	euklid_rotation[trackNr] = value;
 	euklid_generate(trackNr, patternNr);
@@ -216,7 +237,8 @@ void euklid_rotatePattern(uint8_t length, uint8_t amount)
 
 	euklid_patternBuffer.quadword = (euklid_patternBuffer.quadword<<amount) | (euklid_patternBuffer.quadword>>(length-amount));
 
-	euklid_patternBuffer.quadword &= ~(0xffffffffffffffff<<length); //Remove "leftovers"
+	if(length < 64)
+		euklid_patternBuffer.quadword &= ~(0xffffffffffffffff<<length); //Remove "leftovers"
 }
 //-----------------------------------------------------
 void euklid_transferPattern(uint8_t trackNr, uint8_t patternNr)
@@ -232,9 +254,8 @@ void euklid_transferPattern(uint8_t trackNr, uint8_t patternNr)
 
 	}
 // **PATROT - pattern end is now stored differently
-
-	if(len == 16)
-		len=0;
+	//OpenElixir-02: 16 is stored as 16 like a length set in the track menu (stock stored 0, which
+	//plays the same, but the track menu showed 0 and the longest-track test took it as the shortest)
 #if USE_PATTERN_EDIT_BUFFER
 	patternBackupBuffer.length[trackNr]=len;
 #else
