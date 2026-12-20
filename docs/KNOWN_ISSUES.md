@@ -6,13 +6,6 @@ IDs refer to the firmware review by jhw in
 
 ## Kept on purpose (stock sound)
 
-- **D13: wavetable interpolation reads past the end of a table row.** The oscillators interpolate
-  between `table[row][i]` and `table[row][i+1]`, and for the last sample of a row that is the first
-  sample of the next row (and past the last table for the top octave, MIDI notes from 120). This adds
-  small clicks/spikes, mostly at very high notes and on some rectangle rows. A fix (wrapping to
-  `(i+1) & 1023`) would change the sound of existing kits, so it is not applied. It only reads; no
-  memory is overwritten.
-
 - **S-B6: internal shuffle also shuffles the MIDI and analog clock outputs.** The clock outputs come
   from the same shuffled 96 ppq ticks as the steps, so a device synced to the clock outputs follows
   the shuffle. Kept as in the stock firmware (decision 2026-10-26).
