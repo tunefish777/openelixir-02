@@ -2050,12 +2050,8 @@ void menu_repaintGeneric()
 			//Bottom row -> parameter value (set below)
 			if(parNr == PAR_DJ_FILTER)
 			{
-				//"Off" around the center, "LP -xx" below it, "HP xx" above
-				const int8_t offset = (int8_t)(curParmVal - DJ_FILTER_OFF);
-				if(offset >= -DJ_FILTER_DEAD_ZONE && offset <= DJ_FILTER_DEAD_ZONE)
-					memcpy(&editDisplayBuffer[1][13], "Off", 3);
-				else
-					snprintf(&editDisplayBuffer[1][10], 7, offset < 0 ? "LP %3d" : "HP %3d", offset);
+				//the offset from the center; the unit shows off/LP/HP and the cutoff ("-30 (LP 894 Hz)")
+				numtostrps(&editDisplayBuffer[1][13], (int8_t)(curParmVal - DJ_FILTER_OFF));
 			}
 			else
 			switch(menu_paramDtype(parNr) & 0xFF)

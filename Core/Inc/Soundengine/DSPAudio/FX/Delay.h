@@ -78,6 +78,8 @@ void Delay_setDelayTime(Delay* d, float t);
 void Delay_setFeedback(Delay* d, float fb);
 void Delay_setRange(Delay* d, float r);
 void Delay_setFilter(Delay* d, float f);
+/** delay length in samples for time x range (timeCv) and d's type and range (also the menu units) */
+float calcDelayTime(Delay* d, float timeCv);
 
 
 

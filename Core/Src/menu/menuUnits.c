@@ -22,6 +22,11 @@
 #include "Soundengine/DSPAudio/Decay.h"
 #include "Soundengine/DSPAudio/ResonantFilter.h"
 #include "Soundengine/DSPAudio/ModalResonator.h"
+#include "Soundengine/DSPAudio/DjFilter.h"
+#include "Soundengine/DSPAudio/FX/Delay.h"
+#include "Soundengine/DSPAudio/FX/Distortion.h"
+#include "Soundengine/DSPAudio/mixer.h"
+#include "Soundengine/FxBus.h"
 #include "Soundengine/MIDI/valueShaper.h"
 #include "Soundengine/globals.h"
 #include "Soundengine/config.h"
@@ -36,6 +41,14 @@
 #define UNITS_SNAP_REDUCTION	0.2f		//snapEg.c
 #define UNITS_TRANSIENT_SNAP	0			//transient waveforms: snap, offset, then samples
 #define UNITS_TRANSIENT_OFFSET	1
+#define UNITS_LFO_MAX_F		200.f		//lfo.h, LFO_MAX_F
+//DjFilter.c
+#define UNITS_DJ_LP_OPEN	20000.f
+#define UNITS_DJ_LP_CLOSED	40.f
+#define UNITS_DJ_HP_OPEN	20.f
+#define UNITS_DJ_HP_CLOSED	8000.f
+#define UNITS_DJ_DAMPING_MIN	1.414f
+#define UNITS_DJ_DAMPING_MAX	0.05f
 
 //------------------------------------------------------------------------------------
 static float units_x(const uint8_t v)
@@ -99,6 +112,128 @@ static uint8_t units_pitch(char* buf, const uint8_t v, const uint8_t fine)
 	//no space before Hz: the top notes need 16 characters as it is
 	snprintf(buf, MENU_UNITS_LEN, "%ldHz %s", lroundf(freq), n);
 	return 1;
+}
+//------------------------------------------------------------------------------------
+//cutoff of a one-pole low-pass y += c*(x - y); "open" from the Nyquist limit up (c = 1: passes all)
+static uint8_t units_onePole(char* buf, const float c)
+{
+	const float fc = c >= 1.f ? REAL_FS : -REAL_FS / (2.f * UNITS_PI) * logf(1.f - c);
+	if(fc >= REAL_FS / 2.f)
+	{
+		snprintf(buf, MENU_UNITS_LEN, "open");
+		return 1;
+	}
+	return units_print(buf, lroundf(fc), "Hz");
+}
+//------------------------------------------------------------------------------------
+//the delay time of the FX delay from its time (P1) and range (P2), as the delay computes it
+static uint8_t units_delayTime(char* buf, const uint8_t time, const uint8_t range)
+{
+	Delay d;
+	d.delayType = activeParameters[PAR_FX_DELAY_TYPE];
+	d.range = units_x(range);
+	const float samples = calcDelayTime(&d, units_x(time) * d.range);
+	return units_print(buf, lroundf(samples * 1000.f / REAL_FS), "ms");
+}
+//------------------------------------------------------------------------------------
+//FX parameters P1-P4: their meaning depends on the FX type (FxBus_updateParameter)
+static uint8_t units_fx(const uint8_t idx, const uint8_t v, char* buf)
+{
+	const float x = units_x(v);
+	switch(activeParameters[PAR_FX_TYPE])
+	{
+	case FX_DISTORTION:
+	{
+		const uint8_t type = activeParameters[PAR_FX_DIST_TYPE];
+		switch(idx)
+		{
+		case 0:		//drive: input gain
+		{
+			//the tube's mono path (routed to a single output) has a smaller range
+			const uint8_t mono = activeParameters[PAR_FX_ROUTING] >= MIXER_ROUTING_DAC1_L;
+			const float gain = type == DISTORTION_RAT ? 1.f + x * 2304.f : (type == DISTORTION_TUBE && mono) ? 1.f + x : 1.f + x * 4.f;
+			return units_dB(buf, gain);
+		}
+		case 1:		//tube: output gain, fold: offset before folding, rat: feedback (no unit)
+			if(type == DISTORTION_TUBE)
+				return units_dB(buf, 1.f + 1.1f * x);
+			if(type == DISTORTION_FOLD)
+				return units_print(buf, lroundf(x * 100.f), "%");
+			return 0;
+		case 2:		//tone: one-pole low-pass
+			return units_onePole(buf, 0.06537948995454451662f + x * 0.92410701734426630737f);
+		default:	//volume
+			return units_dB(buf, x);
+		}
+	}
+	case FX_RING:
+		return idx == 0 ? units_print(buf, lroundf(x * 880.f), "Hz") : 0;
+	case FX_COMPRESSOR:
+		switch(idx)
+		{
+		case 0:		return units_print(buf, lroundf(0.03f + x * 100.f), "ms");		//attack
+		case 1:		return units_print(buf, lroundf(25.f + x * 175.f), "ms");		//release
+		case 2:		return units_printSigned(buf, lroundf(-96.f + x * 96.f), "dB");	//threshold
+		default:	return units_dB(buf, 1.f + x * 2.f);							//makeup gain
+		}
+	case FX_DELAY:
+		switch(idx)
+		{
+		case 0:		return units_delayTime(buf, v, activeParameters[PAR_FX_P2]);	//time
+		case 1:		return units_delayTime(buf, activeParameters[PAR_FX_P1], v);	//range: the resulting time
+		case 2:		//tone of the feedback: at 0 the echo stands still
+			if(v == 0)
+			{
+				snprintf(buf, MENU_UNITS_LEN, "frozen");
+				return 1;
+			}
+			return units_onePole(buf, x * x);
+		default:	return units_print(buf, lroundf(x * 100.f), "%");			//feedback
+		}
+	default:
+		return 0;
+	}
+}
+//------------------------------------------------------------------------------------
+//parameters that don't belong to a voice
+static uint8_t units_global(const uint16_t par, const uint8_t v, char* buf)
+{
+	const float x = units_x(v);
+	switch(par)
+	{
+	case PAR_VOICE_DECIMATION_ALL:		//global srt: the sample rate of a voice with srt 127
+		return units_print(buf, lroundf(REAL_FS * valueShaperF2F(x, UNITS_DECIMATION_SHAPER)), "Hz");
+	case PAR_FX_P1:
+	case PAR_FX_P2:
+	case PAR_FX_P3:
+	case PAR_FX_P4:
+		return units_fx((uint8_t)(par - PAR_FX_P1), v, buf);
+	case PAR_DJ_FILTER:
+	{
+		//off around the center, below it a low-pass, above it a high-pass (DjFilter.c)
+		const int16_t offset = (int16_t)v - DJ_FILTER_OFF;
+		const int16_t amount = (offset < 0 ? -offset : offset) - DJ_FILTER_DEAD_ZONE;
+		if(amount <= 0)
+		{
+			snprintf(buf, MENU_UNITS_LEN, "off");
+			return 1;
+		}
+		float pos = amount / (float)(DJ_FILTER_OFF - DJ_FILTER_DEAD_ZONE);
+		if(pos > 1.f) pos = 1.f;
+		const float fc = offset < 0 ? UNITS_DJ_LP_OPEN * powf(UNITS_DJ_LP_CLOSED / UNITS_DJ_LP_OPEN, pos) :
+				UNITS_DJ_HP_OPEN * powf(UNITS_DJ_HP_CLOSED / UNITS_DJ_HP_OPEN, pos);
+		snprintf(buf, MENU_UNITS_LEN, "%s %ld Hz", offset < 0 ? "LP" : "HP", lroundf(fc));
+		return 1;
+	}
+	case PAR_DJ_RESO:		//resonance peak at the cutoff: 1/k
+		return units_dB(buf, 1.f / (UNITS_DJ_DAMPING_MIN * powf(UNITS_DJ_DAMPING_MAX / UNITS_DJ_DAMPING_MIN, x)));
+	case PAR_MORPH:			//0-255: share of the morph kit
+		return units_print(buf, lroundf(v * 100.f / 256.f), "%");
+	case PAR_SHUFFLE:		//swing: the second 16th of a pair is delayed by up to 2/3 of a 16th
+		return units_print(buf, lroundf(50.f + 100.f / 3.f * x), "%");
+	default:
+		return 0;
+	}
 }
 //------------------------------------------------------------------------------------
 //filter type of a slot as the engine uses it (stored menu index + 1)
@@ -184,6 +319,8 @@ static uint8_t units_role(const uint8_t slot, const uint8_t role, const uint8_t 
 //------------------------------------------------------------------------------------
 uint8_t menuUnits_text(const uint16_t par, const uint8_t v, char* buf)
 {
+	if(units_global(par, v, buf))
+		return 1;
 	const uint8_t slot = kitEngines_slotOfParam(par);
 	if(slot >= NUM_VOICE_SLOTS)
 		return 0;
@@ -274,9 +411,24 @@ uint8_t menuUnits_text(const uint16_t par, const uint8_t v, char* buf)
 		return 1;
 	}
 	case PAR_VELO_MOD_AMT_1:
-		//up and down around the set value, depending on the velocity
+	case PAR_AMOUNT_LFO1:
+		//up and down around the set value (velocity, LFO)
 		snprintf(buf, MENU_UNITS_LEN, "+-%ld %%", lroundf(x * 100.f));
 		return 1;
+	case PAR_FREQ_LFO1:
+	{
+		//synced to the tempo: this value isn't used
+		if(activeParameters[PAR_SYNC_LFO1 + slot])
+			return 0;
+		//lfo_setFreq: (v+1)/128 cubed; in Hz with two decimals (the only fractional unit), as most
+		//of the range is below 1 Hz
+		const float f = (1.f + v) / 128.f;
+		const long centiHz = lroundf(f * f * f * UNITS_LFO_MAX_F * 100.f);
+		snprintf(buf, MENU_UNITS_LEN, "%ld.%02ld Hz", centiHz / 100, centiHz % 100);
+		return 1;
+	}
+	case PAR_OFFSET_LFO1:		//start phase on a retrigger
+		return units_print(buf, lroundf(x * 360.f), "deg");
 	default:
 		return 0;
 	}
@@ -290,17 +442,16 @@ void menuUnits_appendToRow(const uint16_t par, const uint8_t v, char* row)
 	char unit[MENU_UNITS_LEN];
 	if(!menuUnits_text(par, v, unit))
 		return;
-	//too long (only the pitch of the top notes, "11843Hz F#9"): without its spaces
+	//too long (the pitch of the top notes "11843Hz F#9", the DJ filter "LP 18011 Hz"): without
+	//its spaces, the last one first
 	size_t len = strlen(unit);
-	for(size_t i=0;i<len && len > UNITS_FIELD;)
+	for(size_t i=len;i>0 && len > UNITS_FIELD;i--)
 	{
-		if(unit[i] == ' ')
+		if(unit[i-1] == ' ')
 		{
-			memmove(&unit[i], &unit[i+1], len - i);
+			memmove(&unit[i-1], &unit[i], len - i + 1);
 			len--;
 		}
-		else
-			i++;
 	}
 	if(len > UNITS_FIELD)
 		return;		//the number alone, as without a unit
