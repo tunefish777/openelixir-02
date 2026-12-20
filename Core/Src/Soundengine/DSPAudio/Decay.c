@@ -20,6 +20,9 @@
 //-------------------------------------------------
 float DecayEg_calcSlopeValue(float val, float slope)
 {
+	//slope -1 (EG slope 0) gives 0 for every val, but with the envelope held at 1 (pitch decay
+	//127) it computed 0/0 = NaN: return 0 without dividing (upstream c3f200f)
+	if(slope <= -1.f) return 0.f;
 	return (1+slope)*val/(1+slope*fabsf(val));
 }
 //-------------------------------------------------

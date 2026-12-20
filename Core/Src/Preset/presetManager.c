@@ -1388,6 +1388,15 @@ static uint8_t interpolate(uint8_t a, uint8_t b, uint8_t x)
 	return (uint8_t)((fixedPointValue&0xff) < 0x7f ? result : result+1);
 	//return ((a*255) + (b-a)*x)/255;
 }
+//----------------------------------------------------
+//slots of the parameter array that keep MIDI transport state (NRPN number and data entry, bank
+//change), not sound parameters: sending them like a parameter ran a MIDI command (e.g. an NRPN data
+//entry to the last NRPN number). Fix from upstream (erica-synths/lxr-desktop-app 39928e1).
+static uint8_t preset_isTransportParameter(uint16_t paramNr)
+{
+	return paramNr == PAR_NRPN_DATA_ENTRY_COARSE || paramNr == PAR_NRPN_FINE
+		|| paramNr == PAR_NRPN_COARSE || paramNr == PAR_BANK_CHANGE;
+}
 
 //----------------------------------------------------
 //kit load: not time critical, runs from flash (frees ITCM)
@@ -1439,6 +1448,8 @@ void preset_sendDrumsetParametersImmediate()
 		{
 
 			uint8_t paramNumber = parameterOrder[i];
+			if(preset_isTransportParameter(paramNumber))
+				continue;
 
 			//const uint8_t morph = activeParameters[PAR_MORPH];
 
@@ -2263,6 +2274,14 @@ void preset_morph_tick()
 	//return;
 	if(morph_state)
 	{
+		//not a parameter: skip it, the next tick sends the next one
+		if(preset_isTransportParameter(morph_index))
+		{
+			morph_index++;
+			if(morph_index >= END_OF_SOUND_PARAMETERS)
+				morph_state = 0;
+			return;
+		}
 
 		uint8_t morph;
 
@@ -2426,6 +2445,11 @@ FRESULT preset_createProject(uint8_t presetNr)
 	sprintf(savefileNames[presetNr][PROJECT_NAMES], "Init");
 
 	preset_clearTmpFolder();
+
+	//send the default settings (tempo, clock, MIDI, ...) on like a loaded project does in
+	//preset_loadGlobals(): the new project showed 120 bpm but played at the previous tempo
+	//(upstream d85c4c4)
+	menu_sendAllGlobals();
 
 	return FR_OK;
 }

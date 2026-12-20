@@ -866,13 +866,22 @@ IN_ITCM_RAM void seq_setPendingPatternActive()
 }
 
 
+//a track's length; a stored 0 means 16 (seq_triggerNextMasterStep, seq_getTrackLength). These
+//readers used the byte as it is: a divisor, the longest-track key (upstream 4d0a4a1). noinline:
+//some callers are in ITCM, one copy costs less of it than the rule in each of them.
+__attribute__((noinline)) static uint8_t seq_trackLength(uint8_t pattern, uint8_t track)
+{
+	const uint8_t length = seq_patternSet.length[pattern][track];
+	return length ? length : 16;		//one bar, not NUM_STEPS
+}
+//------------------------------------------------------------------------------
 uint8_t seq_getLongestTrack()
 {
 	uint8_t trackId = 0;
 
 	for(int i=1;i<NUM_TRACKS;i++)
 	{
-		if(seq_patternSet.length[seq_activePattern][i] > seq_patternSet.length[seq_activePattern][trackId])
+		if(seq_trackLength(seq_activePattern, i) > seq_trackLength(seq_activePattern, trackId))
 		{
 			trackId = i;
 		}
@@ -1198,7 +1207,7 @@ void seq_processFlam(uint8_t idx)
 		{
 			//pattern takes main step active and probability into account
 #if 1
-			const uint8_t length = seq_patternSet.length[seq_activePattern][track];
+			const uint8_t length = seq_trackLength(seq_activePattern, track);
 			const uint8_t currentStep = seq_stepIndex[track];
 			const uint8_t nextStep = (seq_stepIndex[track]+1)%length;
 			const uint8_t prevStep = seq_stepIndex[track] != 0 ? seq_stepIndex[track] - 1 : length-1;
@@ -1263,7 +1272,7 @@ void seq_processFlam(uint8_t idx)
 
 
 					uint8_t flamCurrentStep = seq_patternSet.seq_stepTiming[seq_activePattern][track][seq_stepIndex[track]]+1;
-					uint8_t length = patternSet->length[seq_activePattern][track];
+					uint8_t length = seq_trackLength(seq_activePattern, track);
 					uint8_t flamNextStep = seq_patternSet.seq_stepTiming[seq_activePattern][track][(seq_stepIndex[track]+1)%length]+1;
 					uint8_t shift = 0;
 					switch(flamCurrentStep)
@@ -2516,7 +2525,7 @@ void seq_addNote(uint8_t trackNr,uint8_t vel, uint8_t note)
 		*/
 
 		//limit to track length
-		quantizedStep = quantizedStep%seq_patternSet.length[targetPattern][trackNr];
+		quantizedStep = quantizedStep%seq_trackLength(targetPattern, trackNr);
 		if(step != quantizedStep)
 		{
 			step = quantizedStep;
