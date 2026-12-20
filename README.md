@@ -75,7 +75,16 @@ In the main branch, not in a release yet; may still change.
 - **Wavetable Fix (test setting):** config menu "wtf" (2nd page), off by default. The
   saw, square, triangle and PWM waveforms pick a band-limited table per octave, but the stock firmware
   plays every note below 440 Hz from the same table. On, notes below 440 Hz get the table of their
-  own octave: brighter, fuller low notes. Off sounds exactly like before.
+  own octave: brighter, fuller low notes. Off keeps the stock choice of tables.
+- **Wavetable interpolation (sound change):** the saw, square, triangle and PWM oscillators no longer
+  read one sample into the next table at the end of each cycle, which added small clicks and spikes
+  (mostly at high notes and on square waves). Same fix as the official firmware 1.8; kits using these
+  waveforms sound slightly cleaner than before.
+- **Fixes from the official firmware 1.8:** loading or morphing a kit no longer sends the MIDI NRPN
+  and bank state stored in the kit as commands (could change an unrelated setting); pitch EG slope 0
+  with pitch decay 127 no longer silences drums 1-3 and the snare; tracks stored as length 0 (16 steps)
+  are handled in all places (longest track, flams, recording); a new project starts at its default
+  tempo and settings instead of the previous project's.
 - **Euclid fix:** the Euclidean pattern generator filled the first steps instead of spreading them
   evenly (stock bug, depended on how the compiler handled an undefined case).
 - **Euclid up to 64 steps:** the pattern generator (SHIFT + PERF) starts at the track length of the
