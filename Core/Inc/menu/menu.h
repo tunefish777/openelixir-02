@@ -765,6 +765,8 @@ uint8_t menu_getDisplayParameterType(uint8_t pos);
 uint8_t menu_parseKnobValue(uint8_t potNr, int16_t diff);
 //-----------------------------------------------------------------
 void menu_parseGlobalParam(uint16_t paramNr, uint8_t value);
+//the note name as on the edit page, 4 characters ("C#-1", " C 4"), not terminated
+void menu_noteNameLong(uint8_t num, char *buf);
 //-----------------------------------------------------------------
 /** all parameters are send to the cortex soundchip. called after loading a preset into the avr ram*/
 void menu_sendAllParameters();

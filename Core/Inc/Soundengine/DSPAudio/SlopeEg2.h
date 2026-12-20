@@ -46,6 +46,7 @@ void slopeEg2_setAttack(SlopeEg2* eg, uint8_t data2, uint8_t isSync);
 void slopeEg2_setDecay(SlopeEg2* eg, uint8_t data2, uint8_t isSync);
 void slopeEg2_setSlope(SlopeEg2* eg, uint8_t data2);
 double slopeEg2_calcDecay(uint8_t data2);
+double slopeEg2_calcAttack(uint8_t data2);	//OpenElixir-02: the attack step per block (menu units)
 
 
 #endif /* SLOPEEG2_H_ */

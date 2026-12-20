@@ -31,5 +31,6 @@ void DecayEg_trigger(DecayEg* eg);
 void DecayEg_setDecay(DecayEg* eg, uint8_t data2);
 float DecayEg_calc(DecayEg* eg);
 void DecayEg_setSlope(DecayEg* eg, uint8_t data2);
+float DecayEg_calcTime(uint8_t data2);	//the decay step per block
 
 #endif /* DECAY_H_ */

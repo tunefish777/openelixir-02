@@ -32,6 +32,7 @@
 #include "Soundengine/DSPAudio/mixer.h"
 #include "Soundengine/DSPAudio/Oscillator.h"
 #include "Soundengine/Sequencer/EuklidGenerator.h"
+#include "menu/menuUnits.h"
 #include "Soundengine/DSPAudio/DjFilter.h"
 #include "buttonHandler.h"
 #include <ctype.h>
@@ -2161,6 +2162,9 @@ void menu_repaintGeneric()
 
 
 			} //switch(parameters_dtypes[parNr] & 0x0F) end
+
+			//OpenElixir-02: the value in its unit next to the number ("64 (148 ms)")
+			menuUnits_appendToRow(parNr, curParmVal, editDisplayBuffer[1]);
 
 		} // parameter type is not automation target
 
@@ -5109,6 +5113,11 @@ static void setNoteNameLong(uint8_t num, char *buf)
 	}
 	buf[0] = ' ';
 	setNoteName(num, &buf[1]);
+}
+//-----------------------------------------------------------------
+void menu_noteNameLong(uint8_t num, char *buf)
+{
+	setNoteNameLong(num, buf);
 }
 
 /* fill up to 2 bytes of a buffer with string representation of a number */

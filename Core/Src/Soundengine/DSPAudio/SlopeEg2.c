@@ -165,6 +165,11 @@ double slopeEg2_calcDecay(uint8_t data2)
 {
 	return slopeEg2_calcTime(data2,TIME_K_DECAY);
 };
+//OpenElixir-02: the attack step per block, as slopeEg2_setAttack (menu units)
+double slopeEg2_calcAttack(uint8_t data2)
+{
+	return slopeEg2_calcTime(data2,TIME_K_ATTACK);
+}
 //--------------------------------------------------
 IN_ITCM_RAM void slopeEg2_setSlope(SlopeEg2* eg, uint8_t data2)
 {

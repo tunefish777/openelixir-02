@@ -84,5 +84,6 @@ IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t typ
 IN_ITCM_RAM void SVF_recalcFreq(ResonantFilter* filter);
 //------------------------------------------------------------------------------------
 void SVF_reset(ResonantFilter* filter);
+float fastTan(float x);	//the filter coefficient approximation (also for the menu units)
 
 #endif /* RESONANTFILTER_H_ */
